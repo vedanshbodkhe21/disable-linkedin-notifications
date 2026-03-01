@@ -2,6 +2,18 @@
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
     /**
+     * Polls the DOM until a selector matches or a timeout occurs.
+     */
+    const waitForSelector = async (selector, timeout = 5000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeout) {
+            if (document.querySelector(selector)) return true;
+            await sleep(100);
+        }
+        return false;
+    };
+
+    /**
      * Finds and turns OFF any "Allow...notifications" toggle on the current sub-page
      */
     const silencePage = () => {
@@ -50,15 +62,19 @@
             console.log(`[${i + 1}/${categories.length}] Entering: ${target.innerText.trim()}...`);
             
             target.click();
-            await sleep(2500); // Wait for the sub-page to load its Ember components
+            // Wait for sub-page elements (like toggles or the back button) to appear
+            await waitForSelector('p.toggle-label, .settings-sub-header');
+            await sleep(500); // Small buffer for Ember to stabilize
 
             silencePage();
             
-            await sleep(1000); // Brief pause to ensure settings save
+            await sleep(300); // Brief pause to ensure settings save
             window.history.back();
             
             console.log(`   ⬅️ Returning to main menu...`);
-            await sleep(2500); // Wait for main list to re-appear
+            // Wait for the category list to re-appear
+            await waitForSelector(categorySelector);
+            await sleep(500); // Small buffer for the list to be interactable
         }
     }
 
